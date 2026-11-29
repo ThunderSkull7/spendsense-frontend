@@ -162,7 +162,7 @@
       html += '</tbody></table></div>';
     } else {
       // Grid view
-      html = '<div class="grid grid-3" style="gap: 16px;">';
+      html = '<div class="cards-grid">';
       filtered.forEach(function (d) {
         var pct = Math.min(100, Math.max(0, parseFloat(d.repayment_progress_percent) || 0));
         var badgeClass = d.status === 'completed' ? 'badge-success' : (d.status === 'archived' ? 'badge-muted' : 'badge-amber');
