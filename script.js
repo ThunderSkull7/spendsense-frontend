@@ -25,9 +25,17 @@ const API = {
   _backendWarmupTimeoutMs: 70000,
   _backendWarmupDelaysMs: [1000, 2000, 4000, 6000, 8000, 10000, 10000, 10000, 10000],
 
+  isRenderHibernateRateLimited(response) {
+    if (!response || !response.headers || typeof response.headers.get !== 'function') return false;
+    if (response.status !== 429) return false;
+    const renderRouting = (response.headers.get('x-render-routing') || '').toLowerCase();
+    return renderRouting === 'hibernate-rate-limited';
+  },
+
   isBackendStartupResponse(response) {
     if (!response || !response.headers || typeof response.headers.get !== 'function') return false;
     if (response.headers.get('cf-mitigated') === 'challenge') return false;
+    if (this.isRenderHibernateRateLimited(response)) return true;
     if (response.status === 429) return false;
     const status = response.status;
     if (status >= 500) return true;
@@ -74,11 +82,31 @@ const API = {
                 && !(response.headers && response.headers.get('cf-mitigated') === 'challenge');
               break;
             }
+
+            // If Render edge returned hibernate-rate-limited, check for Retry-After
+            // and back off safely with conservative jitter without hammering the edge.
+            if (this.isRenderHibernateRateLimited(response)) {
+              let backoffDelay = 5000 + Math.floor(Math.random() * 2000);
+              const retryAfterHeader = response.headers.get('retry-after');
+              if (retryAfterHeader) {
+                const parsedSec = parseInt(retryAfterHeader, 10);
+                if (!isNaN(parsedSec) && parsedSec > 0) {
+                  backoffDelay = Math.max(backoffDelay, parsedSec * 1000);
+                }
+              }
+              const remaining = this._backendWarmupTimeoutMs - (Date.now() - startedAt);
+              if (remaining <= 0) break;
+              await new Promise((resolve) => setTimeout(resolve, Math.min(backoffDelay, remaining)));
+              continue;
+            }
           } catch (_) {
             // Retry transient network failures while the service starts.
           }
 
-          const delay = this._backendWarmupDelaysMs[Math.min(attempt, this._backendWarmupDelaysMs.length - 1)];
+          const baseDelay = this._backendWarmupDelaysMs[Math.min(attempt, this._backendWarmupDelaysMs.length - 1)];
+          // Add 10-25% jitter to prevent thundering herds on concurrent probes
+          const jitter = Math.floor(baseDelay * 0.2 * Math.random());
+          const delay = baseDelay + jitter;
           attempt += 1;
           const remaining = this._backendWarmupTimeoutMs - (Date.now() - startedAt);
           if (remaining <= 0) break;
@@ -478,6 +506,14 @@ const API = {
 
     if (isCfMitigated || isHtml) {
       return 'Service is temporarily verifying connections. Please try again in a moment.';
+    }
+
+    if (this.isRenderHibernateRateLimited(response)) {
+      const retryAfter = response && response.headers && typeof response.headers.get === 'function' ? response.headers.get('retry-after') : null;
+      if (retryAfter) {
+        return `The service is waking up after inactivity. Please wait ${retryAfter} seconds and try again.`;
+      }
+      return 'The service is still starting up after inactivity. Please wait a moment and try again.';
     }
 
     if (status === 401) {
