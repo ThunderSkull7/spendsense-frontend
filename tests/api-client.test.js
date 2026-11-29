@@ -460,3 +460,133 @@ test('CSRF token is fetched lazily before state-changing POST when cookie is abs
   assert.equal(result.status, 200);
   assert.deepEqual(callSequence, ['CSRF', 'POST'], 'CSRF cookie must be fetched before state-changing POST');
 });
+
+test('distinguishes Render hibernate-rate-limited edge 429 from Laravel 429', () => {
+  const { api } = loadClient({ fetchImpl: async () => jsonResponse(200, {}) });
+  api.init('http://127.0.0.1:8002');
+
+  // Ordinary Laravel 429 JSON response
+  const laravel429 = new Response(JSON.stringify({ message: 'Too many requests' }), {
+    status: 429,
+    headers: { 'Content-Type': 'application/json' },
+  });
+  assert.equal(api.isRenderHibernateRateLimited(laravel429), false);
+  assert.equal(api.isBackendStartupResponse(laravel429), false);
+  assert.equal(api.formatAuthError(429, { message: 'Too many requests' }, 'Default', laravel429), 'Too many requests. Please wait a moment and try again.');
+
+  // Render edge hibernate-rate-limited 429 response
+  const renderEdge429 = new Response('Too Many Requests\n', {
+    status: 429,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'x-render-routing': 'hibernate-rate-limited',
+    },
+  });
+  assert.equal(api.isRenderHibernateRateLimited(renderEdge429), true);
+  assert.equal(api.isBackendStartupResponse(renderEdge429), true);
+  assert.equal(
+    api.formatAuthError(429, { message: 'Too Many Requests' }, 'Default', renderEdge429),
+    'The service is still starting up after inactivity. Please wait a moment and try again.'
+  );
+
+  // Render edge hibernate-rate-limited 429 response with Retry-After header
+  const renderEdgeWithRetryAfter = new Response('Too Many Requests\n', {
+    status: 429,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'x-render-routing': 'hibernate-rate-limited',
+      'retry-after': '15',
+    },
+  });
+  assert.equal(api.isRenderHibernateRateLimited(renderEdgeWithRetryAfter), true);
+  assert.equal(
+    api.formatAuthError(429, { message: 'Too Many Requests' }, 'Default', renderEdgeWithRetryAfter),
+    'The service is waking up after inactivity. Please wait 15 seconds and try again.'
+  );
+});
+
+test('waitForBackend recovers when Render edge transitions from hibernate-rate-limited to ready', async () => {
+  let attempt = 0;
+  const calls = [];
+  const { api, events } = loadClient({
+    fetchImpl: async (url, options) => {
+      attempt++;
+      calls.push({ attempt, url: String(url), time: Date.now() });
+      if (attempt <= 2) {
+        return new Response('Too Many Requests\n', {
+          status: 429,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'x-render-routing': 'hibernate-rate-limited',
+          },
+        });
+      }
+      return jsonResponse(401, { message: 'Unauthenticated.' });
+    },
+  });
+  api.init('http://127.0.0.1:8002');
+  api._backendWarmupTimeoutMs = 15000;
+
+  // Shorten delays in test
+  api._backendWarmupDelaysMs = [50, 50, 50];
+
+  const ready = await api.waitForBackend();
+  assert.equal(ready, true, 'waitForBackend must resolve true once service responds with 401 unauthenticated');
+  assert.equal(attempt, 3, 'Must have made 2 rate-limited attempts and 1 successful attempt');
+  assert.ok(events.includes('spendsense:api-warming'), 'Must dispatch api-warming');
+  assert.ok(events.includes('spendsense:api-ready'), 'Must dispatch api-ready');
+});
+
+test('waitForBackend eventually reports warmup-failed if hibernate-rate-limited persists beyond timeout', async () => {
+  let attempt = 0;
+  const { api, events } = loadClient({
+    fetchImpl: async () => {
+      attempt++;
+      return new Response('Too Many Requests\n', {
+        status: 429,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'x-render-routing': 'hibernate-rate-limited',
+        },
+      });
+    },
+  });
+  api.init('http://127.0.0.1:8002');
+  api._backendWarmupTimeoutMs = 100; // Fast timeout for test
+
+  const ready = await api.waitForBackend();
+  assert.equal(ready, false, 'waitForBackend must resolve false if warmup times out');
+  assert.ok(events.includes('spendsense:api-warming'), 'Must dispatch api-warming');
+  assert.ok(events.includes('spendsense:api-warmup-failed'), 'Must dispatch api-warmup-failed');
+  assert.ok(!events.includes('spendsense:api-ready'), 'Must NOT claim backend is ready');
+});
+
+test('concurrent safe read requests share a single waitForBackend warmup promise without duplicate bursts', async () => {
+  let probes = 0;
+  let dataRequests = 0;
+  const { api } = loadClient({
+    fetchImpl: async (url) => {
+      if (String(url).endsWith('/api/user')) {
+        probes++;
+        await new Promise((r) => setTimeout(r, 20));
+        return jsonResponse(401, { message: 'Unauthenticated.' });
+      }
+      dataRequests++;
+      return new Response('<html>Render is starting...</html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      });
+    },
+  });
+  api.init('http://127.0.0.1:8002');
+
+  // Simulate two concurrent page requests encountering startup HTML responses
+  const [res1, res2] = await Promise.all([
+    api.fetchRead('http://127.0.0.1:8002/api/expenses', { method: 'GET' }),
+    api.fetchRead('http://127.0.0.1:8002/api/incomes', { method: 'GET' }),
+  ]);
+
+  // Both should share the same single backend warmup probe
+  assert.equal(probes, 1, 'Only one probe to /api/user should be dispatched during concurrent wakeup');
+});
+
