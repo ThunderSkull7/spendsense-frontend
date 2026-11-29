@@ -377,7 +377,7 @@
             <td>${renewalHtml}</td>
             <td class="col-tight">${statusBadge}</td>
             <td class="col-tight text-right">
-              <div style="display: inline-flex; gap: 4px;">
+              <div style="display: inline-flex; gap: 4px; flex-wrap: nowrap; justify-content: flex-end;">
                 <button type="button" class="btn secondary sm" data-action="edit" data-id="${item.id}">Edit</button>
                 <button type="button" class="btn ghost sm" data-action="toggle-status" data-id="${item.id}" data-target-status="${toggleBtnStatus}">${toggleBtnLabel}</button>
                 ${item.status !== 'cancelled' ? `<button type="button" class="btn ghost sm" style="color: var(--danger);" data-action="cancel" data-id="${item.id}">Cancel</button>` : ''}

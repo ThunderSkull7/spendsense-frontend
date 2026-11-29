@@ -161,7 +161,7 @@
       html += '</tbody></table></div>';
     } else {
       // Grid view
-      html = '<div class="grid grid-3" style="gap: 16px;">';
+      html = '<div class="cards-grid">';
       filtered.forEach(function (g) {
         var pct = Math.min(100, Math.max(0, parseFloat(g.progress_percent) || 0));
         var badgeClass = g.status === 'completed' ? 'badge-success' : (g.status === 'archived' ? 'badge-muted' : (g.is_overdue ? 'badge-danger' : 'badge-teal'));

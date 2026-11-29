@@ -1654,6 +1654,12 @@ h1.topbar-title,
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+  width: 100%;
+}
 .grid-main-side {
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   align-items: start;
@@ -1769,6 +1775,23 @@ table.table, table.data-table {
 .pill.neutral { background: var(--surface-3); color: var(--muted); }
 .pill.recurring { background: var(--primary-100); color: var(--primary); }
 .pill.onetime { background: var(--surface-3); color: var(--muted); }
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  font-size: 0.74rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.badge-teal { background: var(--teal-100); color: var(--teal); }
+.badge-amber { background: var(--amber-100); color: var(--amber); }
+.badge-success { background: var(--success-100); color: var(--success); }
+.badge-danger { background: var(--danger-100); color: var(--danger); }
+.badge-muted { background: var(--surface-3); color: var(--muted); }
 
 /* Category Indicator Dots (10 Distinct Tones) */
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); flex: 0 0 9px; }
@@ -2532,7 +2555,7 @@ table.table, table.data-table {
   .topbar { padding: 12px 18px; }
   .topbar-sub { display: none; }
   .card-head { flex-wrap: wrap; gap: 12px; }
-  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .grid-2, .grid-3, .grid-4, .cards-grid { grid-template-columns: 1fr; }
   .form-grid { grid-template-columns: 1fr; }
   .page-head { flex-direction: column; align-items: flex-start; gap: 8px; }
   .feature-grid { grid-template-columns: 1fr; }

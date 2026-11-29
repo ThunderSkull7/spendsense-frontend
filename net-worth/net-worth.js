@@ -535,7 +535,7 @@
             <span class="pill neutral" style="font-size: 0.72rem;">${snapshotCount} ${snapshotCount === 1 ? 'snapshot' : 'snapshots'}</span>
           </td>
           <td data-label="Actions" class="actions-cell col-tight text-right">
-            <div style="display: inline-flex; gap: 4px; justify-content: flex-end;">
+            <div style="display: inline-flex; gap: 4px; flex-wrap: nowrap; justify-content: flex-end;">
               ${actionsHtml}
             </div>
           </td>

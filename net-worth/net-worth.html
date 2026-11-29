@@ -140,8 +140,8 @@
           </section>
 
           <!-- Filter Toolbar -->
-          <div class="card" style="padding: 14px 16px; margin-bottom: 16px;">
-            <form id="net-worth-filter-form" class="filter-toolbar" style="margin-bottom: 0;" role="search" aria-label="Filter net worth records">
+          <div class="card" style="padding: 16px 20px; margin-bottom: 20px;">
+            <form id="net-worth-filter-form" class="filter-toolbar" style="margin-bottom: 0; padding: 0;" role="search" aria-label="Filter net worth records">
               <div class="filter-field search-field" style="flex: 1 1 240px; min-width: 200px;">
                 <label for="net-worth-search">Search</label>
                 <input id="net-worth-search" type="search" placeholder="Search name, institution, notes…" autocomplete="off" />
@@ -190,14 +190,14 @@
           <div id="net-worth-tables-wrap" style="display: none;">
             <!-- Assets Section -->
             <section class="card" style="margin-bottom: 24px;" aria-label="Assets list">
-              <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+              <div class="card-head" style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <h2 style="margin: 0; font-size: 1.05rem; font-weight: 600;">Assets</h2>
+                  <h2 class="card-title" style="margin: 0; font-size: 1.05rem; font-weight: 600;">Assets</h2>
                   <span id="assets-count-badge" class="pill success" style="font-size: 0.75rem;">0 assets</span>
                 </div>
                 <div id="assets-subtotal" style="font-weight: 700; color: var(--success, #16a34a); font-size: 1rem;">₹0.00</div>
               </div>
-              <div class="table-wrap">
+              <div class="table-wrap" style="margin: 0 20px 20px; width: auto;">
                 <table class="table data-table" id="assets-table">
                   <thead>
                     <tr>
@@ -216,14 +216,14 @@
 
             <!-- Liabilities Section -->
             <section class="card" style="margin-bottom: 24px;" aria-label="Liabilities list">
-              <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+              <div class="card-head" style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <h2 style="margin: 0; font-size: 1.05rem; font-weight: 600;">Liabilities</h2>
+                  <h2 class="card-title" style="margin: 0; font-size: 1.05rem; font-weight: 600;">Liabilities</h2>
                   <span id="liabilities-count-badge" class="pill danger" style="font-size: 0.75rem;">0 liabilities</span>
                 </div>
                 <div id="liabilities-subtotal" style="font-weight: 700; color: var(--danger, #dc2626); font-size: 1rem;">₹0.00</div>
               </div>
-              <div class="table-wrap">
+              <div class="table-wrap" style="margin: 0 20px 20px; width: auto;">
                 <table class="table data-table" id="liabilities-table">
                   <thead>
                     <tr>

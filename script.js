@@ -427,6 +427,9 @@ const API = {
   async login(email, password) {
     const { response, data, status } = await this.post('/login', { email, password });
     if (status === 200) {
+      if (data && data.user) {
+        this.setUser(data.user);
+      }
       return { success: true, user: data.user, message: data.message };
     }
     const needsVerification = (data && data.verificationRequired) || this.isVerificationResponse(response, data);
@@ -439,6 +442,7 @@ const API = {
 
   async logout() {
     const { status } = await this.post('/logout');
+    this.setUser(null);
     return { success: status === 200 };
   },
 
